@@ -1,3 +1,6 @@
+>[!IMPORTANT]
+>Version 2 of this library is at [BYU-FROST-Lab/trochoids](https://github.com/BYU-FROST-Lab/trochoids). It is faster, also finds BBB paths, and has a Python module. This repository keeps the code of the 2023 paper.
+
 ![workflow status badge](https://github.com/castacks/trochoids/actions/workflows/ci-tests.yml/badge.svg)
 # Time-Optimal Path Planning in a Constant Wind for Uncrewed Aerial Vehicles using Dubins Set Classification 
 
