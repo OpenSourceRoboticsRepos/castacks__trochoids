@@ -1,0 +1,35 @@
+# Replication image for castacks/trochoids (RAL 2024, DOI 10.1109/LRA.2023.3333167). CPU only.
+# Build (from the repository root):
+#   docker build --progress=plain -f docker/Dockerfile.demo -t trochoids-demo .
+# Demo (about 1.5 min; first "mkdir -p out"; prints "[demo] RESULT: PASS|FAIL"):
+#   docker run --rm --init --user "$(id -u):$(id -g)" -v "$PWD/out:/out" trochoids-demo
+# Full Monte Carlo (about 40 min, three processes):
+#   docker run --rm --init --user "$(id -u):$(id -g)" -v "$PWD/out:/out" trochoids-demo /opt/demo/run_full.sh
+FROM ros:noetic-ros-core-focal
+
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends \
+      build-essential libbenchmark-dev libgtest-dev python3-catkin-tools python3-matplotlib python3-numpy \
+ && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /ws
+COPY CMakeLists.txt package.xml /ws/src/trochoids/
+COPY include /ws/src/trochoids/include
+COPY src /ws/src/trochoids/src
+COPY test /ws/src/trochoids/test
+COPY launch /ws/src/trochoids/launch
+# README steps: catkin build, then the unit tests
+RUN catkin config --extend /opt/ros/noetic -j2 -p1 \
+ && catkin build --no-status \
+ && catkin build --no-status --make-args tests
+
+# [Dd]: on a case-insensitive file system (macOS, Windows) docker/ and Docker/ are one folder
+COPY [Dd]ocker/demo /opt/demo
+RUN g++ -std=c++17 -O3 -fno-access-control -I/ws/src/trochoids/include /opt/demo/mc_driver.cpp \
+      -L/ws/devel/lib -ltrochoids -Wl,-rpath,/ws/devel/lib -o /usr/local/bin/mc_driver \
+ && chmod +x /opt/demo/*.sh \
+ && useradd --create-home --uid 1000 demo && mkdir -p /out && chmod 777 /out
+
+ENV OUT=/out ROS_HOME=/tmp/ros MPLCONFIGDIR=/tmp/mpl HOME=/tmp
+USER demo
+CMD ["/opt/demo/run_demo.sh"]
